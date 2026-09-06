@@ -3,8 +3,7 @@
   const toggle = document.querySelector("#theme-toggle");
   const search = document.querySelector("#site-search");
   const filters = Array.from(document.querySelectorAll(".filter-button"));
-  const cards = Array.from(document.querySelectorAll(".directory-card"));
-  const count = document.querySelector("#result-count");
+  const cards = Array.from(document.querySelectorAll(".nav-item"));
   const empty = document.querySelector("#empty-state");
   const themeColor = document.querySelector('meta[name="theme-color"]');
   const storageKey = "fjayson-nav-theme";
@@ -19,18 +18,19 @@
   function setTheme(theme) {
     if (theme === "dark") {
       root.dataset.theme = "dark";
-      toggle.setAttribute("aria-label", "切换浅色模式");
-      toggle.setAttribute("title", "切换浅色模式");
-      toggle.innerHTML = '<i data-lucide="sun" aria-hidden="true"></i>';
-      themeColor.setAttribute("content", "#121918");
+      if (toggle) {
+        toggle.setAttribute("aria-label", "切换浅色模式");
+        toggle.innerHTML = '<i data-lucide="sun"></i>';
+      }
+      if (themeColor) themeColor.setAttribute("content", "#111111");
     } else {
       delete root.dataset.theme;
-      toggle.setAttribute("aria-label", "切换深色模式");
-      toggle.setAttribute("title", "切换深色模式");
-      toggle.innerHTML = '<i data-lucide="moon" aria-hidden="true"></i>';
-      themeColor.setAttribute("content", "#f6f7f4");
+      if (toggle) {
+        toggle.setAttribute("aria-label", "切换深色模式");
+        toggle.innerHTML = '<i data-lucide="moon"></i>';
+      }
+      if (themeColor) themeColor.setAttribute("content", "#ffffff");
     }
-
     renderIcons();
   }
 
@@ -39,31 +39,35 @@
     if (savedTheme === "dark" || savedTheme === "light") {
       return savedTheme;
     }
-
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   }
 
   function updateDirectory() {
-    const query = search.value.trim().toLocaleLowerCase("zh-CN");
+    const query = (search ? search.value.trim().toLowerCase() : "");
     let matches = 0;
 
     cards.forEach((card) => {
-      const categoryMatches = activeFilter === "all" || card.dataset.category === activeFilter;
-      const searchableText = `${card.textContent} ${card.dataset.search}`.toLocaleLowerCase("zh-CN");
+      const category = card.getAttribute("data-category") || "";
+      const categoryMatches = activeFilter === "all" || category === activeFilter;
+      
+      const searchData = card.getAttribute("data-search") || "";
+      const textData = card.textContent || "";
+      const searchableText = `${textData} ${searchData}`.toLowerCase();
+      
       const searchMatches = !query || searchableText.includes(query);
       const visible = categoryMatches && searchMatches;
 
-      card.hidden = !visible;
-      if (visible) {
-        matches += 1;
-      }
+      card.style.display = visible ? "flex" : "none";
+      if (visible) matches += 1;
     });
 
-    count.textContent = `${matches} 个入口`;
-    empty.hidden = matches !== 0;
+    if (empty) {
+      empty.hidden = matches !== 0;
+      empty.style.display = matches === 0 ? "block" : "none";
+    }
   }
 
-  toggle.addEventListener("click", () => {
+  toggle?.addEventListener("click", () => {
     const nextTheme = root.dataset.theme === "dark" ? "light" : "dark";
     window.localStorage.setItem(storageKey, nextTheme);
     setTheme(nextTheme);
@@ -71,7 +75,7 @@
 
   filters.forEach((filter) => {
     filter.addEventListener("click", () => {
-      activeFilter = filter.dataset.filter;
+      activeFilter = filter.dataset.filter || "all";
       filters.forEach((item) => {
         const isActive = item === filter;
         item.classList.toggle("is-active", isActive);
@@ -81,10 +85,10 @@
     });
   });
 
-  search.addEventListener("input", updateDirectory);
+  search?.addEventListener("input", updateDirectory);
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "/" && document.activeElement !== search) {
+    if (event.key === "/" && search && document.activeElement !== search) {
       event.preventDefault();
       search.focus();
     }
